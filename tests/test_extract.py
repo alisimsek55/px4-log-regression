@@ -52,6 +52,18 @@ def test_setpoint_at_the_same_time_is_used(logs):
     assert row[0] == pytest.approx(2.0) and row[4] == pytest.approx(340.0)
 
 
+def test_data_outside_the_window_does_not_matter(logs):
+    pos = logs["vehicle_local_position"]
+    pos["xy_valid"] = np.where((seconds(pos) < 0.9) | (seconds(pos) > 20.1), 0, 1)
+    assert len(build_rows(logs)) == 190
+
+
+def test_gap_exactly_at_the_limit_is_accepted(logs):
+    guidance = logs["fixed_wing_lateral_guidance_status"]
+    drop(guidance, (seconds(guidance) > 1.75) & (seconds(guidance) < 2.15))
+    assert len(build_rows(logs)) == 186
+
+
 def leaves_offboard(logs):
     status = logs["vehicle_status"]
     status["nav_state"] = np.where(seconds(status) >= 3, MISSION, status["nav_state"])
@@ -59,6 +71,10 @@ def leaves_offboard(logs):
 
 def never_offboard(logs):
     logs["vehicle_status"]["nav_state"][:] = MISSION
+
+
+def flight_mode_unknown(logs):
+    drop(logs["vehicle_status"], seconds(logs["vehicle_status"]) > 3)
 
 
 def log_ends_early(logs):
@@ -97,7 +113,7 @@ def topic_missing(logs):
 
 
 @pytest.mark.parametrize("break_log", [
-    leaves_offboard, never_offboard, log_ends_early, setpoint_only_before_offboard, setpoints_stop,
+    leaves_offboard, never_offboard, flight_mode_unknown, log_ends_early, setpoint_only_before_offboard, setpoints_stop,
     velocity_setpoints, position_stops, position_invalid, position_reset, topic_missing])
 def test_unusable_log_is_rejected(logs, break_log):
     break_log(logs)

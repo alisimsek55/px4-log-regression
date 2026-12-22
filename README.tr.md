@@ -20,7 +20,7 @@ Araç, komut edilen yönü uçaktan hedefe bakan yönle karşılaştırıyor ve 
 
 PX4 SITL ve Gazebo; Offboard'a geçtikten sonraki 1-20. saniyeler, uçuş başına 190 örnek. İki satırlık düzeltme, hata kaydında önerdiğim sürüm. PX4'e giren değişiklik aynı bayrakları Offboard başlarken de sıfırlıyor; bu loglar o kısmı kapsamıyor.
 
-**Neden hattan sapmaya bakılmıyor?** Bu üç logu ayırıyor ama sağlam bir uçuşu doğrulayamıyor. Uçak bir hattı değil bir noktayı hedeflediğinde sapılacak bir hat olmadığı için değer sıfırda kalıyor.
+**Neden hattan sapmaya bakılmıyor?** Bu üç logu ayırıyor ama sağlam bir uçuşu doğrulayamıyor. Uçak bir hattı değil bir noktayı hedeflediğinde sapılacak bir hat olmadığı için değer sıfıra yakın kalıyor.
 
 **Neden 5 derece?** Sağlam uçuşlardaki en büyük hata 0,26°, hatalı uçuştaki en küçük hata 15,4°. 5° iki tarafta da geniş pay bırakıyor. Yalnız üç uçuş olduğu için bu istatistiksel değil, gerekçeli bir seçim; 5°'nin altındaki bir hata geçer.
 
@@ -40,9 +40,9 @@ ctest --test-dir build --output-on-failure
 
 - **Hatayı yakalamak zorunda.** CI, v1.18.0 logunda 1 kodunu ve `FAIL` çıktısını bekliyor. Okunamayan dosya ya da çökme "yakaladı" sayılmıyor.
 - **Bozuk veri geçemez.** Uçak Offboard'dan çıkarsa, hedef bilgisi eskirse ya da konum eksik, geçersiz veya sıfırlanmışsa çıkarma betiği duruyor. C++ tarafı zaman boşluklarını, NaN değerleri ve bozuk satırları reddediyor. Her durumun testi var.
-- **Loglar sabitlendi.** Kısalmış ya da değişmiş bir CSV birim testlerinden geçemiyor.
+- **Loglar sabitlendi.** Kısalmış ya da yön hatası değişmiş bir CSV birim testlerinden geçemiyor.
 - **İkinci hesap:** [`tools/cross_check.py`](tools/cross_check.py) aynı sonucu NumPy'da farklı bir formülle hesaplıyor, CI ikisini karşılaştırıyor.
-- CI bütün testleri bellek ve tanımsız davranış denetimleriyle (sanitizer) bir kez daha çalıştırıyor.
+- CI C++ testlerini bellek ve tanımsız davranış denetimleriyle (sanitizer) bir kez daha çalıştırıyor.
 
 ## Kendi logunu denetle
 

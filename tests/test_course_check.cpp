@@ -73,6 +73,8 @@ void course_error() {
     near("error across the +-180 deg seam",
          max_course_error_deg({sample(100 * std::cos(rad(179)), 100 * std::sin(rad(179)), -179)}), 2.0);
     near("flying away from the setpoint", max_course_error_deg({sample(100, 0, 180)}), 180.0);
+    near("gap exactly at the limit is accepted",
+         max_course_error_deg({sample(100, 0, 0, 1.7), sample(100, 0, 0, 2.2)}), 0.0);
     near("worst sample wins, wherever it is",
          max_course_error_deg({sample(100, 0, 3, 0.0), sample(100, 0, -40, 0.1), sample(100, 0, 1, 0.2)}), 40.0);
 }

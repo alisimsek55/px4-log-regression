@@ -12,6 +12,8 @@ OFFBOARD = 14  # vehicle_status.nav_state
 WINDOW_S = (1.0, 20.0)  # the first second is the mode transition
 MAX_SETPOINT_AGE_S = 0.5  # the logger records this topic every 0.2 s
 MAX_GAP_S = 0.5
+MAX_STATUS_GAP_S = 1.5  # vehicle_status is logged at least every 0.5 s
+ROUNDING_S = 1e-6
 HEADER = "t_s,x_m,y_m,sp_x_m,sp_y_m,course_sp_rad,signed_track_error_m"
 TOPICS = ["vehicle_status", "vehicle_local_position", "trajectory_setpoint", "fixed_wing_lateral_guidance_status"]
 
@@ -23,6 +25,10 @@ class UnusableLog(Exception):
 def require(condition, message):
     if not condition:
         raise UnusableLog(message)
+
+
+def no_gaps(times, limit):
+    return bool((np.diff(times) <= limit + ROUNDING_S).all())
 
 
 def build_rows(logs):
@@ -44,22 +50,25 @@ def build_rows(logs):
     t_status, t_pos, t_sp, t_all = map(since_start, (status, pos, sp, guidance))
     begin, end = WINDOW_S
     left = t_status[first:][~offboard[first:]]
+    during = t_status[(t_status >= 0) & (t_status < end)]
+    require(t_status[-1] >= end and no_gaps(during, MAX_STATUS_GAP_S), "gap in the flight mode data")
     require(not len(left) or left[0] >= end, f"Offboard lasts less than {end:g} s")
 
     keep = (t_all >= begin) & (t_all < end)
     t = t_all[keep]
-    require(len(t) and (np.diff(np.concatenate([[begin], t, [end]])) <= MAX_GAP_S).all(),
+    require(len(t) and no_gaps(np.concatenate([[begin], t, [end]]), MAX_GAP_S),
             "gap in the guidance data")
 
-    near = (t_pos >= begin - MAX_GAP_S) & (t_pos <= end + MAX_GAP_S)
+    # Only the samples that the interpolation uses.
+    near = slice(max(int(np.searchsorted(t_pos, t[0], side="right")) - 1, 0), int(np.searchsorted(t_pos, t[-1])) + 1)
     t_near = t_pos[near]
-    require(len(t_near) and t_near[0] <= t[0] and t_near[-1] >= t[-1] and (np.diff(t_near) <= MAX_GAP_S).all(),
+    require(len(t_near) and t_near[0] <= t[0] and t_near[-1] >= t[-1] and no_gaps(t_near, MAX_GAP_S),
             "gap in the position data")
     require(pos["xy_valid"][near].all(), "the position estimate is not valid")
     require(len(np.unique(pos["xy_reset_counter"][near])) == 1, "the position estimate was reset")
 
     last_sp = np.searchsorted(t_sp, t, side="right") - 1
-    require((last_sp >= 0).all() and (t_sp[last_sp] >= 0).all() and (t - t_sp[last_sp] <= MAX_SETPOINT_AGE_S).all(),
+    require((last_sp >= 0).all() and (t_sp[last_sp] >= 0).all() and (t - t_sp[last_sp] <= MAX_SETPOINT_AGE_S + ROUNDING_S).all(),
             "Offboard setpoints are missing or too old")
 
     rows = np.column_stack([

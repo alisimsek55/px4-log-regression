@@ -20,7 +20,7 @@ The tool compares the commanded course with the bearing from the aircraft to the
 
 PX4 SITL with Gazebo, seconds 1 to 20 after the switch to Offboard, 190 samples per flight. The two-line fix is the one proposed in the issue. The merged change also resets the same flags when Offboard starts; these logs do not cover it.
 
-**Why not check the cross-track error?** It separates these three logs, but it cannot confirm a good flight. When the aircraft flies to a point instead of along a line there is no line to deviate from, so it stays at zero.
+**Why not check the cross-track error?** It separates these three logs, but it cannot confirm a good flight. When the aircraft flies to a point instead of along a line there is no line to deviate from, so it stays near zero.
 
 **Why 5 degrees?** The worst error in the healthy flights is 0.26°, and the smallest in the buggy one is 15.4°. A limit of 5° leaves a wide margin on both sides. With only three flights this is a reasoned choice, not a statistical one, and an error below 5° would pass.
 
@@ -40,9 +40,9 @@ The exit code is 0 for a pass, 1 for a course error above the limit and 2 for a 
 
 - **It has to catch the bug.** CI expects exit code 1 and a printed `FAIL` on the v1.18.0 log. An unreadable file or a crash does not count as a catch.
 - **Bad data must not pass.** The extraction stops if the aircraft leaves Offboard, setpoints go stale, or the position is missing, invalid or reset. The C++ side rejects time gaps, NaN values and malformed rows. Each case has a test.
-- **The logs are pinned.** A shortened or replaced CSV fails the unit tests.
+- **The logs are pinned.** A shortened CSV, or one with a different course error, fails the unit tests.
 - **A second implementation:** [`tools/cross_check.py`](tools/cross_check.py) repeats the calculation in NumPy with a different formula, and CI compares the two.
-- CI also runs every test with address and undefined behaviour sanitizers.
+- CI also runs the C++ tests with address and undefined behaviour sanitizers.
 
 ## Check your own log
 

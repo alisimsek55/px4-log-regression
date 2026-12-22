@@ -7,7 +7,7 @@
 
 namespace {
 const double kPi = std::acos(-1.0);
-constexpr double kMaxGapS = 0.5;
+constexpr double kMaxGapS = 0.5 + 1e-6;  // allows for rounding in the CSV
 constexpr double kMinDistanceM = 1.0;
 
 void require(bool condition, const std::string& problem, const Sample& s) {

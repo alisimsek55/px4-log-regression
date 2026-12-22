@@ -10,9 +10,9 @@ import numpy as np
 
 OFFBOARD = 14  # vehicle_status.nav_state
 WINDOW_S = (1.0, 20.0)  # the first second is the mode transition
-MAX_SETPOINT_AGE_S = 0.5  # the logger records this topic every 0.2 s
+MAX_SETPOINT_AGE_S = 0.5  # this topic is logged about every 0.2 s
 MAX_GAP_S = 0.5
-MAX_STATUS_GAP_S = 1.5  # vehicle_status is logged at least every 0.5 s
+MAX_STATUS_GAP_S = 1.5  # vehicle_status is logged about every 0.5 s
 ROUNDING_S = 1e-6
 HEADER = "t_s,x_m,y_m,sp_x_m,sp_y_m,course_sp_rad,signed_track_error_m"
 TOPICS = ["vehicle_status", "vehicle_local_position", "trajectory_setpoint", "fixed_wing_lateral_guidance_status"]

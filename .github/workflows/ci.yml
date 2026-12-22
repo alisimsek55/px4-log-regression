@@ -14,7 +14,11 @@ jobs:
         run: |
           cmake -B build-san -DSANITIZE=ON && cmake --build build-san
           ctest --test-dir build-san --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy pytest
+      - name: Test the log extraction
+        run: python -m pytest -q tests
       - name: Cross-check against NumPy
-        run: |
-          pip install --quiet numpy
-          python tools/cross_check.py build/course_check data/*.csv
+        run: python tools/cross_check.py build/course_check data/*.csv

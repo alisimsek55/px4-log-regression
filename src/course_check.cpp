@@ -3,10 +3,17 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
 
 namespace {
 const double kPi = std::acos(-1.0);
+constexpr double kMaxGapS = 0.5;
+constexpr double kMinDistanceM = 1.0;
+
+void require(bool condition, const std::string& problem, const Sample& s) {
+    if (!condition) throw std::invalid_argument(problem + " at t = " + std::to_string(s.t_s) + " s");
 }
+}  // namespace
 
 double wrap_pi(double angle_rad) { return std::remainder(angle_rad, 2.0 * kPi); }
 
@@ -18,11 +25,17 @@ double bearing_to_setpoint(const Sample& s) {
 double max_course_error_deg(const std::vector<Sample>& log) {
     if (log.empty()) throw std::invalid_argument("no samples to check");
     double worst = 0.0;
-    for (const Sample& s : log) {
-        const double error = std::fabs(wrap_pi(s.course_sp_rad - bearing_to_setpoint(s)));
-        // std::max would silently drop a NaN and let a broken log pass.
-        if (!std::isfinite(error)) throw std::invalid_argument("non-finite value in the log");
-        worst = std::max(worst, error);
+    for (std::size_t i = 0; i < log.size(); ++i) {
+        const Sample& s = log[i];
+        // Every condition is written so that a NaN fails it. std::max would silently drop one.
+        if (i > 0) {
+            const double gap = s.t_s - log[i - 1].t_s;
+            require(gap > 0.0 && gap <= kMaxGapS, "time goes backwards or has a gap", s);
+        }
+        require(std::fabs(s.course_sp_rad) <= kPi + 1e-6, "course is not within +-pi rad", s);
+        const double distance = std::hypot(s.sp_x_m - s.x_m, s.sp_y_m - s.y_m);
+        require(distance >= kMinDistanceM && std::isfinite(distance), "no usable bearing to the setpoint", s);
+        worst = std::max(worst, std::fabs(wrap_pi(s.course_sp_rad - bearing_to_setpoint(s))));
     }
     return worst * 180.0 / kPi;
 }

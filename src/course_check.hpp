@@ -10,5 +10,6 @@ double wrap_pi(double angle_rad);
 double bearing_to_setpoint(const Sample& s);
 
 // Largest |course_sp - bearing_to_setpoint| over the log, in degrees.
-// Throws std::invalid_argument for an empty log or non-finite values.
+// Throws std::invalid_argument if the log is empty, has a time gap over 0.5 s, holds a
+// non-finite value or a course outside +-pi, or puts the aircraft within 1 m of the setpoint.
 double max_course_error_deg(const std::vector<Sample>& log);

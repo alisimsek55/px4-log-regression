@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(px4_log_regression CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -20,19 +20,17 @@ target_link_libraries(unit_tests check)
 
 # See "Why 5 degrees" in the README.
 set(LIMIT_DEG 5 CACHE STRING "Largest allowed course error in degrees")
-set(DATA ${CMAKE_SOURCE_DIR}/data)
 
 enable_testing()
-add_test(NAME unit COMMAND unit_tests)
-foreach(log reference_cf50ecf41b v1.18.0_patched)
-  add_test(NAME ${log}_passes COMMAND course_check ${DATA}/${log}.csv ${LIMIT_DEG})
-endforeach()
+add_test(NAME unit COMMAND unit_tests ${CMAKE_SOURCE_DIR}/data)
 
-# These must fail in one specific way. An input error (2) must not count as catching the bug (1).
-function(add_exit_code_test name code)
-  string(JOIN " " args ${ARGN})
-  add_test(NAME ${name} COMMAND sh -c "$<TARGET_FILE:course_check> ${args}; test $? -eq ${code}")
+function(add_verdict_test name log limit code text)
+  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:course_check>
+    -DLOG=${CMAKE_SOURCE_DIR}/data/${log}.csv -DLIMIT=${limit} -DCODE=${code} -DTEXT=${text}
+    -P ${CMAKE_SOURCE_DIR}/tests/expect_exit_code.cmake)
 endfunction()
-add_exit_code_test(v1.18.0_is_caught 1 ${DATA}/v1.18.0_unpatched.csv ${LIMIT_DEG})
-add_exit_code_test(missing_file_is_an_error 2 ${DATA}/missing.csv ${LIMIT_DEG})
-add_exit_code_test(bad_limit_is_an_error 2 ${DATA}/v1.18.0_patched.csv 5deg)
+add_verdict_test(reference_passes reference_cf50ecf41b ${LIMIT_DEG} 0 PASS)
+add_verdict_test(patched_passes v1.18.0_patched ${LIMIT_DEG} 0 PASS)
+add_verdict_test(bug_is_caught v1.18.0_unpatched ${LIMIT_DEG} 1 FAIL)
+add_verdict_test(missing_file_is_an_error missing ${LIMIT_DEG} 2 error)
+add_verdict_test(bad_limit_is_an_error v1.18.0_patched 5deg 2 error)

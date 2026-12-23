@@ -87,6 +87,9 @@ void unusable_logs() {
     throws("time going backwards", [] { max_course_error_deg({sample(100, 0, 0, 1.0), sample(100, 0, 0, 0.9)}); });
     throws("gap in the log", [] { max_course_error_deg({sample(100, 0, 0, 1.0), sample(100, 0, 0, 1.6)}); });
     throws("course in degrees by mistake", [] { max_course_error_deg({{0, 0, 0, 0, 100, 90, 0}}); });
+    throws("log too short", [] { require_duration({sample(100, 0, 0, 1.0), sample(100, 0, 0, 18.9)}, 18.0); });
+    throws("no log to measure", [] { require_duration({}, 18.0); });
+    require_duration({sample(100, 0, 0, 1.0), sample(100, 0, 0, 19.0)}, 18.0);  // exactly long enough
     throws("aircraft on top of the setpoint", [] { max_course_error_deg({sample(0, 0, 0)}); });
 }
 

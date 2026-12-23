@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/alisimsek55/px4-log-regression/actions/workflows/ci.yml/badge.svg)](https://github.com/alisimsek55/px4-log-regression/actions/workflows/ci.yml) · [Türkçe](README.tr.md)
 
-A C++ tool that reads a flight log and fails the build when a fixed-wing aircraft is not steered toward its Offboard setpoint.
+A C++ tool that reads a flight log and returns an error when a fixed-wing aircraft is not steered toward its Offboard setpoint, so a CI job can fail on it.
 
 ![Left: in v1.18.0 the commanded course misses the setpoint by a growing angle; with the fix it points at it. Right: course error grows from 15 to 58 degrees in v1.18.0 and stays below 0.3 degrees with the fix.](docs/course_error.png)
 
-It is built around a real bug. In PX4 v1.18.0, a fixed-wing aircraft switched from Mission to Offboard followed a line drawn from latitude 0, longitude 0 instead of flying to its setpoint. I found it while testing our UAV in simulation and reported the cause with three flight logs in [PX4 #30130](https://github.com/PX4/PX4-Autopilot/issues/30130). PX4 merged a fix in [#30271](https://github.com/PX4/PX4-Autopilot/pull/30271). This repo turns those logs into a test.
+It is built around a real bug. In PX4 v1.18.0, a fixed-wing aircraft switched from Mission to Offboard followed a line drawn from latitude 0, longitude 0 instead of flying to its setpoint. I found it while testing our UAV in simulation and reported the cause with three flight logs in [PX4 #30130](https://github.com/PX4/PX4-Autopilot/issues/30130). PX4 merged a fix by another contributor in [#30271](https://github.com/PX4/PX4-Autopilot/pull/30271). This repo turns those logs into a test.
 
 ## Result
 
@@ -39,7 +39,7 @@ The exit code is 0 for a pass, 1 for a course error above the limit and 2 for a 
 ## How the check itself is tested
 
 - **It has to catch the bug.** CI expects exit code 1 and a printed `FAIL` on the v1.18.0 log. An unreadable file or a crash does not count as a catch.
-- **Bad data must not pass.** The extraction stops if the aircraft leaves Offboard, setpoints go stale, or the position is missing, invalid or reset. The C++ side rejects time gaps, NaN values and malformed rows. Each case has a test.
+- **Bad data must not pass.** The extraction stops if the aircraft leaves Offboard, setpoints go stale, or the position is missing, invalid or reset. The C++ side rejects logs that cover less than 18 seconds, time gaps, NaN values and malformed rows. Each case has a test.
 - **The logs are pinned.** A shortened CSV, or one with a different course error, fails the unit tests.
 - **A second implementation:** [`tools/cross_check.py`](tools/cross_check.py) repeats the calculation in NumPy with a different formula, and CI compares the two.
 - CI also runs the C++ tests with address and undefined behaviour sanitizers.
@@ -57,6 +57,7 @@ The log needs at least 20 seconds of Offboard flight with position setpoints, st
 ## Limitations
 
 - The data comes from simulation, not a real flight.
+- CI tests this checker on three stored logs. It does not build or fly PX4, so it would not notice a new PX4 regression by itself.
 - It covers one failure mode in one scenario. It does not measure how well the aircraft follows the commanded course.
 - Close to the setpoint a fixed-wing aircraft has to turn or loiter, so its course stops pointing at the setpoint. In these logs the setpoint stays about 350 m ahead.
 

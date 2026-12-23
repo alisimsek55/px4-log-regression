@@ -22,6 +22,13 @@ double bearing_to_setpoint(const Sample& s) {
     return std::atan2(s.sp_y_m - s.y_m, s.sp_x_m - s.x_m);
 }
 
+void require_duration(const std::vector<Sample>& log, double min_s) {
+    const double covered = log.empty() ? 0.0 : log.back().t_s - log.front().t_s;
+    if (!(covered >= min_s))
+        throw std::invalid_argument("log covers " + std::to_string(covered) + " s, need at least " +
+                                    std::to_string(min_s) + " s");
+}
+
 double max_course_error_deg(const std::vector<Sample>& log) {
     if (log.empty()) throw std::invalid_argument("no samples to check");
     double worst = 0.0;

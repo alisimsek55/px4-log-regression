@@ -50,8 +50,9 @@ def build_rows(logs):
     t_status, t_pos, t_sp, t_all = map(since_start, (status, pos, sp, guidance))
     begin, end = WINDOW_S
     left = t_status[first:][~offboard[first:]]
-    during = t_status[(t_status >= 0) & (t_status < end)]
-    require(t_status[-1] >= end and no_gaps(during, MAX_STATUS_GAP_S), "gap in the flight mode data")
+    # Up to and including the first sample after the window: a gap may span its end.
+    until = int(np.searchsorted(t_status, end)) + 1
+    require(t_status[-1] >= end and no_gaps(t_status[first:until], MAX_STATUS_GAP_S), "gap in the flight mode data")
     require(not len(left) or left[0] >= end, f"Offboard lasts less than {end:g} s")
 
     keep = (t_all >= begin) & (t_all < end)

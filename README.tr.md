@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/alisimsek55/px4-log-regression/actions/workflows/ci.yml/badge.svg)](https://github.com/alisimsek55/px4-log-regression/actions/workflows/ci.yml) · [English](README.md)
 
-Uçuş logunu okuyan ve sabit kanatlı uçak Offboard hedefine yönlendirilmediğinde derlemeyi durduran bir C++ aracı.
+Uçuş logunu okuyan ve sabit kanatlı uçak Offboard hedefine yönlendirilmediğinde hata kodu veren, böylece CI'ı durdurabilen bir C++ aracı.
 
 ![Solda: v1.18.0'da komut edilen yön hedefi giderek büyüyen bir açıyla ıskalıyor, düzeltmeyle hedefe bakıyor. Sağda: yön hatası v1.18.0'da 15 dereceden 58 dereceye çıkıyor, düzeltmeyle 0,3 derecenin altında kalıyor.](docs/course_error.png)
 
-Gerçek bir hatadan yola çıkıyor. PX4 v1.18.0'da Mission modundan Offboard'a geçen sabit kanatlı uçak, hedefine gitmek yerine enlem 0, boylam 0'dan çizilen bir hattı izliyordu. Hatayı uçağımızı simülasyonda test ederken buldum ve nedenini üç uçuş loguyla [PX4 #30130](https://github.com/PX4/PX4-Autopilot/issues/30130) kaydında bildirdim. PX4'e düzeltme [#30271](https://github.com/PX4/PX4-Autopilot/pull/30271) ile girdi. Bu repo o logları teste dönüştürüyor.
+Gerçek bir hatadan yola çıkıyor. PX4 v1.18.0'da Mission modundan Offboard'a geçen sabit kanatlı uçak, hedefine gitmek yerine enlem 0, boylam 0'dan çizilen bir hattı izliyordu. Hatayı uçağımızı simülasyonda test ederken buldum ve nedenini üç uçuş loguyla [PX4 #30130](https://github.com/PX4/PX4-Autopilot/issues/30130) kaydında bildirdim. PX4'e başka bir katkıcının düzeltmesi [#30271](https://github.com/PX4/PX4-Autopilot/pull/30271) ile girdi. Bu repo o logları teste dönüştürüyor.
 
 ## Sonuç
 
@@ -39,7 +39,7 @@ ctest --test-dir build --output-on-failure
 ## Testin kendisi nasıl sınanıyor
 
 - **Hatayı yakalamak zorunda.** CI, v1.18.0 logunda 1 kodunu ve `FAIL` çıktısını bekliyor. Okunamayan dosya ya da çökme "yakaladı" sayılmıyor.
-- **Bozuk veri geçemez.** Uçak Offboard'dan çıkarsa, hedef bilgisi eskirse ya da konum eksik, geçersiz veya sıfırlanmışsa çıkarma betiği duruyor. C++ tarafı zaman boşluklarını, NaN değerleri ve bozuk satırları reddediyor. Her durumun testi var.
+- **Bozuk veri geçemez.** Uçak Offboard'dan çıkarsa, hedef bilgisi eskirse ya da konum eksik, geçersiz veya sıfırlanmışsa çıkarma betiği duruyor. C++ tarafı 18 saniyeden kısa logları, zaman boşluklarını, NaN değerleri ve bozuk satırları reddediyor. Her durumun testi var.
 - **Loglar sabitlendi.** Kısalmış ya da yön hatası değişmiş bir CSV birim testlerinden geçemiyor.
 - **İkinci hesap:** [`tools/cross_check.py`](tools/cross_check.py) aynı sonucu NumPy'da farklı bir formülle hesaplıyor, CI ikisini karşılaştırıyor.
 - CI C++ testlerini bellek ve tanımsız davranış denetimleriyle (sanitizer) bir kez daha çalıştırıyor.
@@ -57,6 +57,7 @@ Logda konum hedefiyle en az 20 saniyelik Offboard uçuşu olmalı ve başlangı�
 ## Sınırları
 
 - Veri gerçek uçuştan değil, simülasyondan.
+- CI bu aracı kayıtlı üç logla sınıyor. PX4'ü derlemiyor ve uçurmuyor; PX4'teki yeni bir hatayı kendiliğinden fark etmez.
 - Tek senaryodaki tek hata türünü kapsıyor; uçağın komut edilen yönü ne kadar iyi izlediğini ölçmüyor.
 - Hedefe yaklaşınca sabit kanatlı uçak dönmek zorunda, yönü artık hedefe bakmıyor. Bu loglarda hedef hep yaklaşık 350 m ileride.
 

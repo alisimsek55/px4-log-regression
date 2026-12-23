@@ -77,6 +77,11 @@ def flight_mode_unknown(logs):
     drop(logs["vehicle_status"], seconds(logs["vehicle_status"]) > 3)
 
 
+def flight_mode_unknown_until_after_the_window(logs):
+    status = logs["vehicle_status"]
+    drop(status, (seconds(status) > 3) & (seconds(status) < 21))
+
+
 def log_ends_early(logs):
     guidance = logs["fixed_wing_lateral_guidance_status"]
     drop(guidance, seconds(guidance) > 10)
@@ -113,7 +118,8 @@ def topic_missing(logs):
 
 
 @pytest.mark.parametrize("break_log", [
-    leaves_offboard, never_offboard, flight_mode_unknown, log_ends_early, setpoint_only_before_offboard, setpoints_stop,
+    leaves_offboard, never_offboard, flight_mode_unknown,
+    flight_mode_unknown_until_after_the_window, log_ends_early, setpoint_only_before_offboard, setpoints_stop,
     velocity_setpoints, position_stops, position_invalid, position_reset, topic_missing])
 def test_unusable_log_is_rejected(logs, break_log):
     break_log(logs)

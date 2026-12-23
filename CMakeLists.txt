@@ -26,11 +26,12 @@ add_test(NAME unit COMMAND unit_tests ${CMAKE_SOURCE_DIR}/data)
 
 function(add_verdict_test name log limit code text)
   add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:course_check>
-    -DLOG=${CMAKE_SOURCE_DIR}/data/${log}.csv -DLIMIT=${limit} -DCODE=${code} -DTEXT=${text}
+    -DLOG=${CMAKE_SOURCE_DIR}/${log}.csv -DLIMIT=${limit} -DCODE=${code} -DTEXT=${text}
     -P ${CMAKE_SOURCE_DIR}/tests/expect_exit_code.cmake)
 endfunction()
-add_verdict_test(reference_passes reference_cf50ecf41b ${LIMIT_DEG} 0 PASS)
-add_verdict_test(patched_passes v1.18.0_patched ${LIMIT_DEG} 0 PASS)
-add_verdict_test(bug_is_caught v1.18.0_unpatched ${LIMIT_DEG} 1 FAIL)
-add_verdict_test(missing_file_is_an_error missing ${LIMIT_DEG} 2 error)
-add_verdict_test(bad_limit_is_an_error v1.18.0_patched 5deg 2 error)
+add_verdict_test(reference_passes data/reference_cf50ecf41b ${LIMIT_DEG} 0 PASS)
+add_verdict_test(patched_passes data/v1.18.0_patched ${LIMIT_DEG} 0 PASS)
+add_verdict_test(bug_is_caught data/v1.18.0_unpatched ${LIMIT_DEG} 1 FAIL)
+add_verdict_test(missing_file_is_an_error data/missing ${LIMIT_DEG} 2 error)
+add_verdict_test(bad_limit_is_an_error data/v1.18.0_patched 5deg 2 error)
+add_verdict_test(short_log_is_an_error tests/one_sample ${LIMIT_DEG} 2 error)
